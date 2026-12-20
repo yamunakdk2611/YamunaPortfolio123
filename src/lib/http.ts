@@ -59,7 +59,11 @@ export function handle<C = RouteContext>(fn: Handler<C>): Handler<C> {
     } catch (error) {
       if (error instanceof HttpError) return json(null, error.status, error.message);
       console.error(error);
-      return json(null, 500, 'The request could not be completed. Please try again later.');
+      return json(
+        null,
+        500,
+        'The request could not be completed. Please try again later.',
+      );
     }
   };
 }

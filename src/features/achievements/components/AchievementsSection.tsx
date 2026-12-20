@@ -29,19 +29,29 @@ export default function AchievementsSection({
                 .filter(Boolean)
                 .map(safeUrl)
                 .find((url) => url !== '#') || '';
-            const isPdf = certificateUrl ? isPdfSource(certificateUrl) : false;
+
+            const imageUrl = achievement.image ? safeUrl(achievement.image) : '';
+
+            const isImage = imageUrl !== '#' && isImageSource(imageUrl);
+
+            const isPdf = imageUrl !== '#' && isPdfSource(imageUrl);
+
             const metadata = [achievement.issuer, achievement.when].filter(Boolean);
 
             return (
               <Reveal
                 as="article"
-                className={`group relative flex min-h-[300px] flex-col overflow-hidden rounded-[26px] border border-[color:var(--line)] bg-[color:var(--card)] p-6 transition-colors hover:border-[color-mix(in_srgb,var(--g2)_55%,var(--line))] sm:p-7 ${achievements.length % 2 === 1 && index === achievements.length - 1 ? 'sm:col-span-2' : ''}`}
+                className={`group relative flex min-h-[300px] flex-col overflow-hidden rounded-[26px] border border-[color:var(--line)] bg-[color:var(--card)] p-6 transition-colors hover:border-[color-mix(in_srgb,var(--g2)_55%,var(--line))] sm:p-7 ${
+                  achievements.length % 2 === 1 && index === achievements.length - 1
+                    ? 'sm:col-span-2'
+                    : ''
+                }`}
                 key={achievement.id}>
                 <h3 className="font-[family-name:var(--display)] text-[1.4rem] leading-[1.2] font-bold sm:text-2xl">
                   {achievement.title}
                 </h3>
 
-                {metadata.length ? (
+                {metadata.length > 0 && (
                   <ul
                     className="mt-1 flex flex-wrap gap-1"
                     aria-label="Certification details">
@@ -53,21 +63,28 @@ export default function AchievementsSection({
                       </li>
                     ))}
                   </ul>
-                ) : null}
+                )}
 
-                {achievement.description ? (
+                {achievement.description && (
                   <p className="mt-3 max-w-[72ch] text-[0.97rem] leading-relaxed text-[color:var(--muted)]">
                     {achievement.description}
                   </p>
-                ) : null}
+                )}
 
                 <div className="relative -mx-6 -mb-6 mt-6 min-h-[120px] flex-1 overflow-hidden bg-[color:var(--bg)] sm:-mx-7 sm:-mb-7">
-                  {achievement.image && isImageSource(achievement.image) ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- runtime-uploaded sources
+                  {isImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      className="absolute inset-0 size-full object-cover"
-                      src={achievement.image}
-                      alt=""
+                      className="absolute inset-0 size-full object-contain bg-white"
+                      src={imageUrl}
+                      alt={`${achievement.title} certificate`}
+                      loading="lazy"
+                    />
+                  ) : isPdf ? (
+                    <iframe
+                      className="absolute inset-0 size-full border-0 bg-white"
+                      src={imageUrl}
+                      title={`${achievement.title} certificate`}
                       loading="lazy"
                     />
                   ) : (
@@ -79,11 +96,12 @@ export default function AchievementsSection({
                         .toUpperCase()}
                     </span>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
-                  {/* <span className="absolute top-4 left-4 rounded-full border border-white/20 bg-black/45 px-3 py-1 text-[10px] font-semibold tracking-[0.16em] text-white backdrop-blur-sm"></span> */}
-                  {certificateUrl && certificateUrl !== '#' ? (
+
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+
+                  {certificateUrl && certificateUrl !== '#' && (
                     <a
-                      className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-white/90 backdrop-blur-md transition hover:border-white/35 hover:bg-white/20 sm:bottom-4 sm:left-4"
+                      className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-4 py-2 text-xs font-medium text-white/90 backdrop-blur-md transition hover:border-white/35 hover:bg-black/70 sm:bottom-4 sm:left-4"
                       href={certificateUrl}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -93,7 +111,7 @@ export default function AchievementsSection({
                         <ArrowIcon />
                       </span>
                     </a>
-                  ) : null}
+                  )}
                 </div>
               </Reveal>
             );
