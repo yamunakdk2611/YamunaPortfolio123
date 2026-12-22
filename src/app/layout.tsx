@@ -40,7 +40,7 @@ export const metadata: Metadata = {
   title: `${SITE.name} | ${SITE.role}`,
   description: SITE.description,
   icons: {
-    icon: '/favicon.svg',
+    apple: '/icon.png',
   },
 };
 

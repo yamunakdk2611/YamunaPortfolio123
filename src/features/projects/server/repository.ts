@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { getDb, type Row } from '@/lib/db/mysql';
 import { readJsonStore, writeJsonStore } from '@/lib/db/json-store';
 import { HttpError } from '@/lib/http';
@@ -57,7 +58,7 @@ const fromInput = (id: string, input: ProjectInput): Project => ({
   published: input.published,
 });
 
-export async function listProjects(options: { publishedOnly?: boolean } = {}): Promise<Project[]> {
+async function readProjects(options: { publishedOnly?: boolean } = {}): Promise<Project[]> {
   const db = await getDb();
   let projects: Project[];
   if (db.kind === 'mysql') {
@@ -86,11 +87,25 @@ export async function listProjects(options: { publishedOnly?: boolean } = {}): P
   return projects;
 }
 
+const PORTFOLIO_CACHE_SECONDS = 2_592_000;
+const PORTFOLIO_CACHE_TAG = 'portfolio-content';
+
+const readPublishedProjects = unstable_cache(
+  () => readProjects({ publishedOnly: true }),
+  ['portfolio-published-projects'],
+  { revalidate: PORTFOLIO_CACHE_SECONDS, tags: [PORTFOLIO_CACHE_TAG] },
+);
+
+export async function listProjects(options: { publishedOnly?: boolean } = {}): Promise<Project[]> {
+  if (options.publishedOnly) return readPublishedProjects();
+  return readProjects(options);
+}
+
 export async function getProjectById(id: string): Promise<Project | null> {
   return (await listProjects()).find((project) => project.id === id) ?? null;
 }
 
-export async function getPublishedProjectBySlug(slug: string): Promise<Project | null> {
+const readPublishedProjectBySlug = unstable_cache(async (slug: string): Promise<Project | null> => {
   const db = await getDb();
   if (db.kind === 'mysql') {
     const [rows] = await db.pool.query<Row[]>(
@@ -100,6 +115,13 @@ export async function getPublishedProjectBySlug(slug: string): Promise<Project |
     return rows.length ? fromRow(rows[0]) : null;
   }
   return (await listProjects({ publishedOnly: true })).find((project) => project.slug === slug) ?? null;
+}, ['portfolio-published-project-by-slug'], {
+  revalidate: PORTFOLIO_CACHE_SECONDS,
+  tags: [PORTFOLIO_CACHE_TAG],
+});
+
+export async function getPublishedProjectBySlug(slug: string): Promise<Project | null> {
+  return readPublishedProjectBySlug(slug);
 }
 
 export async function createProject(input: ProjectInput): Promise<Project> {
@@ -121,11 +143,13 @@ export async function createProject(input: ProjectInput): Promise<Project> {
         project.published ? 1 : 0,
       ],
     );
+    revalidateTag(PORTFOLIO_CACHE_TAG);
     return project;
   }
   const store = await readJsonStore();
   store.projects.push(project);
   await writeJsonStore(store);
+  revalidateTag(PORTFOLIO_CACHE_TAG);
   return project;
 }
 
@@ -157,6 +181,7 @@ export async function updateProject(id: string, input: ProjectInput): Promise<Pr
     store.projects[index] = { ...store.projects[index], ...project };
     await writeJsonStore(store);
   }
+  revalidateTag(PORTFOLIO_CACHE_TAG);
   const currentImages = new Set(project.images);
   for (const image of new Set(previous.images)) {
     if (image && !currentImages.has(image)) await removeUploadIfUnused(image);
@@ -179,6 +204,7 @@ export async function setProjectPublished(id: string, published: boolean): Promi
     project.published = published;
     await writeJsonStore(store);
   }
+  revalidateTag(PORTFOLIO_CACHE_TAG);
   const updated = await getProjectById(id);
   if (!updated) throw notFound();
   return updated;
@@ -201,6 +227,7 @@ export async function deleteProject(id: string): Promise<void> {
     if (store.projects.length === before) throw notFound();
     await writeJsonStore(store);
   }
+  revalidateTag(PORTFOLIO_CACHE_TAG);
   for (const image of new Set(previous.images)) {
     if (image) await removeUploadIfUnused(image);
   }

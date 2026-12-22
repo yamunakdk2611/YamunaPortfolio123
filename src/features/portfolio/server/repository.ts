@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { cache } from 'react';
+import { revalidateTag } from 'next/cache';
 import { getDb, type Row } from '@/lib/db/mysql';
 import { readJsonStore, writeJsonStore } from '@/lib/db/json-store';
 import type { About, CollectionMap, CollectionName, HeroProfile } from '../types';
@@ -201,6 +202,8 @@ export async function replaceCollection<K extends CollectionName>(
     await writeJsonStore(store);
   }
 
+  revalidateTag('portfolio-content');
+
   if (name === 'achievements') {
     const retainedUploads = new Set(
       (withIds as unknown as CollectionMap['achievements'][]).flatMap((achievement) => [achievement.image, achievement.url]),
@@ -288,6 +291,7 @@ export async function saveAbout(content: About): Promise<About> {
       );
     }
 
+    revalidateTag('portfolio-content');
     return about;
   }
 
@@ -296,6 +300,7 @@ export async function saveAbout(content: About): Promise<About> {
   store.about = about;
 
   await writeJsonStore(store);
+  revalidateTag('portfolio-content');
 
   return about;
 }
@@ -323,6 +328,7 @@ export async function saveCvUrl(cvUrl: string): Promise<void> {
   if (db.kind === 'mysql') {
     if (!cvUrl) {
       await db.pool.query('DELETE FROM site_settings WHERE setting_key = ?', ['cv_url']);
+      revalidateTag('portfolio-content');
       return;
     }
 
@@ -333,6 +339,7 @@ export async function saveCvUrl(cvUrl: string): Promise<void> {
       ['cv_url', cvUrl],
     );
 
+    revalidateTag('portfolio-content');
     return;
   }
 
@@ -344,6 +351,7 @@ export async function saveCvUrl(cvUrl: string): Promise<void> {
   };
 
   await writeJsonStore(store);
+  revalidateTag('portfolio-content');
 }
 
 export const emptyHeroProfile: HeroProfile = {
@@ -450,6 +458,8 @@ export async function saveHeroProfile(profile: HeroProfile): Promise<HeroProfile
     store.heroProfile = saved;
     await writeJsonStore(store);
   }
+
+  revalidateTag('portfolio-content');
 
   if (previousImage && previousImage !== saved.imageUrl) await removeUploadIfUnused(previousImage);
 
