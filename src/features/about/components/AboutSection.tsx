@@ -52,7 +52,7 @@ export default function AboutSection({
           {cvUrl ? (
             <a
               className="mx-5 mt-auto mb-5 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)] px-7 py-3.5 font-[family-name:var(--display)] font-semibold text-[color:var(--on-grad)] no-underline transition hover:-translate-y-px [&>svg]:size-4 [&>svg]:shrink-0"
-              href={cvUrl}
+              href="/api/cv/view"
               target="_blank"
               rel="noopener">
               View CV <DownloadIcon />
