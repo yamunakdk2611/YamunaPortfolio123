@@ -43,51 +43,6 @@ npm run dev              # http://localhost:3000
 npm run build && npm start
 ```
 
-### Environment variables (all server-only)
-
-| Variable | Purpose |
-| --- | --- |
-| `DB_HOST` `DB_PORT` `DB_NAME` `DB_USER` `DB_PASSWORD` | MySQL connection. Tables are created and legacy `projects` tables migrated on first connect. |
-| `ADMIN_EMAIL` `ADMIN_PASSWORD` | Bootstrap credentials used to create the first admin row in `users`; the password is stored as a scrypt hash. Existing hashed admin rows can sign in without these values. |
-| `AUTH_SECRET` | At least 32 random characters; signs the admin session cookie. |
-| `UPLOAD_DIR` | Where uploaded images and the CV PDF are stored (default `./uploads`). Served at `/uploads/<file>`. |
-| `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASSWORD` `SMTP_FROM` `CONTACT_RECEIVER_EMAIL` | SMTP notification settings. Port 465 uses implicit TLS; port 587 uses STARTTLS. Legacy `MAIL_*` names remain supported. Contact messages and delivery status are stored separately. |
-
-### Admin
-
-Sign in at `/admin/login`. The first successful bootstrap login creates a scrypt-hashed admin in MySQL. Sessions use an HttpOnly cookie (12 hours). Middleware and each admin route handler check the session. Login attempts and contact submissions have per-process rate limits; use a shared limiter for multi-instance deployments.
-
-## API
-
-Public:
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/api/health` | MySQL connection and table check |
-| GET | `/api/portfolio` | Published portfolio content |
-| GET | `/api/projects` | Published projects |
-| GET | `/api/projects/:slug` | Published project by slug |
-| POST | `/api/contact` | Validate, save, and email a contact message |
-
-Admin routes require the session cookie:
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| POST | `/api/auth/login` | Start a session |
-| POST | `/api/auth/logout` | End a session |
-| GET / PUT | `/api/admin/hero` | Read or update profile and hero fields |
-| GET / PUT | `/api/admin/about` | Read or update About content |
-| GET / PUT | `/api/admin/{stack,experience,education,achievements}` | Read or replace an admin-managed feature collection; the admin UI implements item create, edit, and delete by updating the collection |
-| GET / POST | `/api/admin/projects` | List or create projects |
-| PUT / DELETE | `/api/admin/projects/:id` | Update or delete a project |
-| PATCH | `/api/admin/projects/:id/publish` | Change publish status |
-| GET | `/api/admin/messages` | List saved contact messages |
-| PUT / DELETE | `/api/admin/messages/:id` | Mark read/unread or delete a message |
-| GET / POST / DELETE | `/api/admin/cv` | Read, upload, or remove the CV |
-| POST | `/api/admin/uploads` | Upload a JPG, PNG, or WEBP image |
-
-Client API requests use the centralized RTK Query API and feature tags for profile, portfolio collections, projects, messages, and CV. Public pages continue to read MySQL in Server Components. Database credentials and repositories stay server-only.
-
 ## Verification and deployment
 
 Run `npm run typecheck`, `npm run build`, and inspect `/api/health` after configuring MySQL. Configure SMTP separately to verify real inbox delivery. Production uploads need a persistent disk or a cloud object-storage adapter; the default local `uploads/` directory is intended for a persistent host volume.

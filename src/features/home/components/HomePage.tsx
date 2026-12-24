@@ -46,7 +46,7 @@ export default async function HomePage() {
       <StackSection stack={content.stack} />
 
       {/* Experience and Education */}
-      {/* <ResumeSection experience={content.experience} education={content.education} /> */}
+      <ResumeSection experience={content.experience} education={content.education} />
 
       {/* Achievements */}
       <AchievementsSection achievements={content.achievements} />

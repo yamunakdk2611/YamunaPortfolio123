@@ -67,14 +67,14 @@ export const SECTIONS: SectionConfig[] = [
     title: 'The tools I reach for {every day}.',
     lead: 'From the browser to the server and the database behind it.',
   },
-  // {
-  //   id: 'resume',
-  //   nav: true,
-  //   label: 'Resume',
-  //   kicker: 'Resume',
-  //   title: 'Education and {experience}.',
-  //   lead: '',
-  // },
+  {
+    id: 'resume',
+    nav: true,
+    label: 'Resume',
+    kicker: 'Resume',
+    title: 'Education and {experience}.',
+    lead: '',
+  },
   {
     id: 'achievements',
     nav: true,
