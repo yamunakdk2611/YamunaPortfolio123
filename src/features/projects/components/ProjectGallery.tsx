@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
+import UploadedImage from '@/components/ui/UploadedImage';
+
 export default function ProjectGallery({
   images,
   title,
@@ -48,17 +50,16 @@ export default function ProjectGallery({
                     aria-label={`Preview ${title} image ${number}`}
                     onClick={() => setPreviewIndex(index)}
                     className="group relative h-full w-full cursor-zoom-in overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[color:var(--g2)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <UploadedImage
                       src={src}
                       alt={`${title} image ${number}`}
-                      loading="lazy"
+                      sizes="(max-width: 479px) 100vw, (max-width: 1023px) 50vw, 380px"
                       onError={() =>
                         setUnavailable((current) =>
                           current.includes(index) ? current : [...current, index],
                         )
                       }
-                      className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                      className="object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                     <span className="absolute inset-x-0 bottom-0 bg-black/55 px-3 py-2 text-sm text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                       Click to preview

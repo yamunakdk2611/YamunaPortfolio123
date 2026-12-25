@@ -7,6 +7,7 @@ import {
   MailIcon,
 } from '@/components/ui/Icons';
 
+import UploadedImage from '@/components/ui/UploadedImage';
 import { initials, lum, safeUrl } from '@/lib/utils';
 import type { HeroProfile } from '@/features/portfolio/types';
 
@@ -100,7 +101,7 @@ export default function HeroSection({ cvUrl, profile }: HeroSectionProps) {
               ">
               <div
                 className="
-                  flex size-24 items-center justify-center overflow-hidden
+                  relative flex size-24 items-center justify-center overflow-hidden
                   rounded-full border-4 border-[color:var(--bg)]
                   bg-[color:var(--card)]
                   sm:size-28
@@ -108,10 +109,12 @@ export default function HeroSection({ cvUrl, profile }: HeroSectionProps) {
                   lg:size-36
                 ">
                 {profile.imageUrl ? (
-                  <img
+                  <UploadedImage
                     src={profile.imageUrl}
                     alt={profile.name || 'Profile'}
-                    className="h-full w-full object-cover"
+                    sizes="144px"
+                    priority
+                    className="object-cover"
                   />
                 ) : (
                   <span

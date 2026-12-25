@@ -28,10 +28,21 @@ const getCachedPortfolioContent = unstable_cache(async () => {
   tags: [PORTFOLIO_CACHE_TAG],
 });
 
+/** Saving the profile or CV in the admin panel clears this tag, so edits still show immediately. */
+export const getPublicProfile = unstable_cache(() => readHeroProfile(), ['portfolio-profile'], {
+  revalidate: PORTFOLIO_CACHE_SECONDS,
+  tags: [PORTFOLIO_CACHE_TAG],
+});
+
+const getCachedCvUrl = unstable_cache(() => readCvUrl(), ['portfolio-cv-url'], {
+  revalidate: PORTFOLIO_CACHE_SECONDS,
+  tags: [PORTFOLIO_CACHE_TAG],
+});
+
 export async function getPortfolioContent(): Promise<PortfolioContent> {
   const [content, cvUrl] = await Promise.all([
     getCachedPortfolioContent(),
-    readCvUrl(),
+    getCachedCvUrl(),
   ]);
 
   return { ...content, cvUrl };

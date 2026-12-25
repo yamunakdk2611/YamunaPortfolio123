@@ -11,7 +11,7 @@ export default function ProjectDetailsPage({ project }: { project: Project }) {
     <section className="min-h-[60vh] pt-[clamp(3.5rem,7vw,6rem)]">
       <Link
         className="mb-[18px] inline-flex rounded-full px-1.5 py-3.5 font-[family-name:var(--display)] font-semibold text-[color:var(--muted)] no-underline transition-colors hover:text-[color:var(--text)]"
-        href="/projects">
+        href="/project">
         ← Back to projects
       </Link>
 

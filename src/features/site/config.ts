@@ -70,7 +70,7 @@ export const SECTIONS: SectionConfig[] = [
   {
     id: 'resume',
     nav: true,
-    label: 'Resume',
+    label: 'My Journey',
     kicker: 'Resume',
     title: 'Education and {experience}.',
     lead: '',

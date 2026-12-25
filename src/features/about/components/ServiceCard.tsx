@@ -18,38 +18,39 @@ export default function ServiceCard({
   imageAlt,
 }: ServiceCardProps) {
   return (
-    <article className="relative h-[700px] w-full max-w-[490px] overflow-hidden rounded-[20px] border border-black/10 bg-white text-[#1b1622] dark:border-white/10 dark:bg-[#16171b] dark:text-white">
+    <article className="flex h-full flex-col overflow-hidden rounded-[24px] border border-black/10 bg-white text-[#1b1622] dark:border-white/10 dark:bg-[#16171b] dark:text-white">
       {/* Card Content */}
-      <div className="relative z-10 flex flex-col items-start gap-7 p-7 max-[639px]:gap-5 max-[639px]:p-6">
-        <h3 className="max-w-[40ch] font-[family-name:var(--display)] text-[37px] leading-[1.1] font-semibold tracking-tight text-current max-[639px]:text-[1.6rem] max-[639px]:leading-[1.15]">
+      <div className="flex flex-col items-start gap-4 p-4 sm:p-6 sm:pb-4">
+        <h3 className="max-w-[40ch] font-[family-name:var(--display)] text-[1.475rem] leading-[1.2] font-semibold tracking-tight text-current sm:text-[1.725rem]">
           {title}
         </h3>
 
-        <ul className="flex flex-wrap gap-2" aria-label="Service tags">
+        <ul className="flex flex-wrap gap-1.5 sm:gap-2" aria-label="Service tags">
           {tags.map((tag) => (
             <li
               key={tag}
-              className="rounded-full border border-black/20 px-4 py-1.5 text-sm leading-5 text-current dark:border-white/20">
+              className="rounded-full border border-black/20 px-2.5 py-0.5 text-[0.9125rem] sm:px-3 leading-5 text-current dark:border-white/20">
               {tag}
             </li>
           ))}
         </ul>
 
-        <p className="max-w-[40ch] text-xl leading-snug text-[#747cb8] dark:text-[#aeb8f0] max-[639px]:text-base max-[639px]:leading-relaxed">
+        <p className="max-w-[62ch] text-[1.0125rem] leading-normal text-[#747cb8] sm:text-[1.0625rem] sm:leading-normal dark:text-[#aeb8f0]">
           {description}
         </p>
       </div>
 
       {/* Card Images */}
-      <div className="absolute inset-x-0 bottom-0 h-[440px]">
+      {/* The artwork is square: a 5:4 frame lets object-cover trim only its blank margins. */}
+      <div className="relative mx-auto mt-auto mb-4 aspect-[5/4] h-44 min-[360px]:h-52 sm:mb-6 sm:h-76 lg:h-56 xl:h-76">
         {/* Light Mode Image */}
         <Image
           src={lightImage}
           alt={imageAlt}
           fill
           priority={false}
-          sizes="(max-width: 639px) 100vw, 490px"
-          className="object-cover object-top dark:hidden"
+          sizes="380px"
+          className="object-cover object-[center_40%] dark:hidden"
         />
 
         {/* Dark Mode Image */}
@@ -58,8 +59,8 @@ export default function ServiceCard({
           alt={imageAlt}
           fill
           priority={false}
-          sizes="(max-width: 639px) 100vw, 490px"
-          className="hidden object-cover object-top dark:block"
+          sizes="380px"
+          className="hidden object-cover object-[center_40%] dark:block"
         />
       </div>
     </article>

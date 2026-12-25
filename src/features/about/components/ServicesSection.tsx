@@ -1,3 +1,4 @@
+import Carousel from '@/components/ui/Carousel';
 import Reveal from '@/components/ui/Reveal';
 import ServiceCard from '@/features/about/components/ServiceCard';
 import SectionHead from '@/components/ui/SectionHead';
@@ -84,12 +85,12 @@ export default function ServicesSection() {
       className="pt-[clamp(3.5rem,7vw,6rem)] max-[639px]:[&_h2]:text-[1.75rem] max-[639px]:[&_h2]:leading-[1.2] max-[639px]:[&_h2]:mt-3"
       id={sec.id}>
       <SectionHead sec={sec} />
-      <Reveal className="mx-auto grid w-full grid-cols-1 justify-items-center gap-x-0 gap-y-10 px-2 sm:px-4 md:grid-cols-2 md:gap-x-1 md:gap-y-12 lg:gap-x-4">
-        {SERVICES.map((service) => (
-          <div key={service.title} className="w-full min-w-0">
-            <ServiceCard {...service} />
-          </div>
-        ))}
+      <Reveal>
+        <Carousel label="Services">
+          {SERVICES.map((service) => (
+            <ServiceCard key={service.title} {...service} />
+          ))}
+        </Carousel>
       </Reveal>
     </section>
   );

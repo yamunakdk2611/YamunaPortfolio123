@@ -1,5 +1,6 @@
 import Reveal from '@/components/ui/Reveal';
 import { ArrowIcon } from '@/components/ui/Icons';
+import UploadedImage from '@/components/ui/UploadedImage';
 import SectionHead from '@/components/ui/SectionHead';
 import { section } from '@/features/site/config';
 import type { Achievement } from '@/features/portfolio/types';
@@ -68,12 +69,15 @@ export default function AchievementsSection({
 
                 <div className="relative -mx-6 -mb-6 mt-6 min-h-[120px] flex-1 overflow-hidden bg-[color:var(--bg)] sm:-mx-7 sm:-mb-7">
                   {imageSource ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- runtime-uploaded sources
-                    <img
-                      className="absolute inset-0 size-full object-cover"
+                    <UploadedImage
+                      className="object-cover"
                       src={imageSource}
                       alt=""
-                      loading="lazy"
+                      sizes={
+                        achievements.length % 2 === 1 && index === achievements.length - 1
+                          ? '(max-width: 1240px) 100vw, 1176px'
+                          : '(max-width: 639px) 100vw, (max-width: 1240px) 50vw, 580px'
+                      }
                     />
                   ) : pdfSource ? (
                     <iframe

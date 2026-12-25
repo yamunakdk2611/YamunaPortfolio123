@@ -2,8 +2,9 @@
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ArrowIcon } from '@/components/ui/Icons';
-import { submitContact } from '../api';
-import { contactSchema } from '../schemas';
+
+/** Validation and the API client are only needed to send a message, so they load on first use. */
+const loadSender = () => Promise.all([import('../api'), import('../schemas')]);
 
 const EMPTY = { name: '', email: '', subject: '', message: '' };
 const fieldClass =
@@ -24,16 +25,17 @@ export default function ContactForm() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (submitLock.current) return;
-    submissionId.current ||= window.crypto.randomUUID();
-    const parsed = contactSchema.safeParse({ ...form, website, submissionId: submissionId.current });
-    if (!parsed.success) {
-      setNote('Enter your name, a valid email, a subject, and a message.');
-      return;
-    }
-    setSending(true);
     submitLock.current = true;
-    setNote('');
+    submissionId.current ||= window.crypto.randomUUID();
     try {
+      const [{ submitContact }, { contactSchema }] = await loadSender();
+      const parsed = contactSchema.safeParse({ ...form, website, submissionId: submissionId.current });
+      if (!parsed.success) {
+        setNote('Enter your name, a valid email, a subject, and a message.');
+        return;
+      }
+      setSending(true);
+      setNote('');
       await submitContact(parsed.data);
       setNote('Thank you for your message!');
       setForm(EMPTY);
@@ -47,7 +49,7 @@ export default function ContactForm() {
   };
 
   return (
-    <form className="grid gap-4 rounded-[28px] border border-[color:var(--line)] bg-[color:var(--card)] p-[clamp(1.4rem,3vw,2.2rem)]" id="form" noValidate onSubmit={submit}>
+    <form className="grid gap-4 rounded-[28px] border border-[color:var(--line)] bg-[color:var(--card)] p-[clamp(1.4rem,3vw,2.2rem)]" id="form" noValidate onFocus={() => void loadSender().catch(() => undefined)} onSubmit={submit}>
       <label className="absolute size-px overflow-hidden [clip-path:inset(50%)] whitespace-nowrap" aria-hidden="true">
         Website
         <input name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />

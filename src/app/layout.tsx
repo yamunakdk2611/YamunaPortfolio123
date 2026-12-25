@@ -4,7 +4,6 @@ import localFont from 'next/font/local';
 
 import { SITE } from '@/features/site/config';
 import { cn } from '@/lib/utils';
-import ReduxProvider from '@/lib/redux/Provider';
 
 import './globals.css';
 
@@ -116,7 +115,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </p>
         </noscript>
 
-        <ReduxProvider>{children}</ReduxProvider>
+        {children}
       </body>
     </html>
   );

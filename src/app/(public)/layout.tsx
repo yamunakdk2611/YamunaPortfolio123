@@ -9,12 +9,12 @@ import ScrollUI from '@/components/layout/ScrollUI';
 import Toast from '@/components/ui/Toast';
 import { SiteSettingsProvider } from '@/features/site/components/SiteSettingsProvider';
 import { SECTIONS } from '@/features/site/config';
-import { readHeroProfile } from '@/features/portfolio/server/repository';
+import { getPublicProfile } from '@/features/portfolio/server/service';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PublicLayout({ children }: { children: ReactNode }) {
-  const profile = await readHeroProfile();
+  const profile = await getPublicProfile();
   return (
     <SiteSettingsProvider>
       <a className="absolute -left-[999px] top-2 z-[900] rounded-full bg-[color:var(--g2)] px-3.5 py-2 text-[color:var(--on-grad)] focus:left-2" href="#main">

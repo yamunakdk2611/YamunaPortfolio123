@@ -1,18 +1,34 @@
-'use client';
-
+import Image, { type StaticImageData } from 'next/image';
 import Link from 'next/link';
-import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
-import { ArrowIcon } from '@/components/ui/Icons';
-import Reveal from '@/components/ui/Reveal';
+import UploadedImage from '@/components/ui/UploadedImage';
 import { PASTELS } from '@/features/site/config';
 import { isImageSource, safeUrl } from '@/lib/utils';
+import ecommerceShowcase from '@/portfolio/ecommerce-platform-showcase.png';
+import genaiShowcase from '@/portfolio/genai-platform-showcase.png';
+import newsPortalShowcase from '@/portfolio/news-portal-showcase-v2.png';
+import quickchatShowcase from '@/portfolio/quickchat-showcase-panels.png';
+import studentShowcase from '@/portfolio/student-management-showcase.png';
+import tripzoShowcase from '@/portfolio/tripzo-showcase-posters.png';
 
 import type { Project } from '../types';
 
-const canTilt = () =>
-  window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-  !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/**
+ * Showcase artwork, keyed by the uploaded cover it replaces. Uploading a different cover
+ * in the admin panel changes the key, so the new upload is shown instead.
+ */
+const SHOWCASES: Record<string, StaticImageData> = {
+  '/uploads/20d5919c-9f63-4c57-a538-8f2827392e02.png': tripzoShowcase,
+  '/uploads/10c6c4c7-a17a-41e3-832b-37e842e6a538.png': newsPortalShowcase,
+  '/uploads/83599e2f-b4e2-42ee-b4c0-30252398611b.png': ecommerceShowcase,
+  '/uploads/b91627fc-2c4b-4fbd-8a26-b8590cdf4da4.png': studentShowcase,
+  '/uploads/b9d71864-23e5-455e-a8a0-1d8b5e26719f.png': genaiShowcase,
+  '/uploads/0785e54f-f1f7-46ba-ae98-64573aaaf14a.png': quickchatShowcase,
+};
+
+const LINK_CLASS =
+  'inline-flex items-center rounded-full border border-[color:var(--line-strong)] px-4 py-1.5 font-[family-name:var(--display)] text-[0.85rem] font-medium text-[color:var(--text)] no-underline transition hover:border-[color:var(--g2)]';
 
 function Svg({ children }: { children: ReactNode }) {
   return (
@@ -111,139 +127,92 @@ function Art() {
 type ProjectCardProps = {
   project: Project;
   index: number;
-  className?: string;
 };
 
-export default function ProjectCard({
-  project,
-  index,
-  className = '',
-}: ProjectCardProps) {
-  const ref = useRef<HTMLElement>(null);
-  const color = PASTELS[index % PASTELS.length];
-  const hasImage = isImageSource(project.image);
+export default function ProjectCard({ project, index }: ProjectCardProps) {
+  const showcase = SHOWCASES[project.image];
+  const alt = `${project.title} project preview`;
+  const imageClass =
+    'absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]';
 
   const detailsUrl = project.slug ? `/projects/${encodeURIComponent(project.slug)}` : '';
 
-  const onMove = (event: PointerEvent<HTMLElement>) => {
-    const element = ref.current;
-
-    if (!element || !canTilt()) return;
-
-    const rect = element.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width - 0.5;
-    const y = (event.clientY - rect.top) / rect.height - 0.5;
-
-    element.style.transform = `
-      perspective(1000px)
-      rotateX(${(-y * 5).toFixed(2)}deg)
-      rotateY(${(x * 6).toFixed(2)}deg)
-      translateY(-4px)
-    `;
-  };
-
-  const onLeave = () => {
-    if (ref.current) {
-      ref.current.style.transform = '';
-    }
-  };
-
   return (
-    <Reveal
-      as="article"
-      ref={ref}
+    <article
       data-cursor-hover
-      className={`group relative isolate aspect-[1.15] w-full overflow-hidden rounded-[20px] border border-transparent bg-[var(--c1)] text-[#2a1b33] transition-transform duration-300 hover:-translate-y-1 after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-[inherit] after:bg-[linear-gradient(to_top,var(--c1)_36%,color-mix(in_srgb,var(--c1)_72%,transparent)_58%,transparent_84%)] after:opacity-0 after:transition-opacity after:duration-300 hover:after:opacity-100 focus-within:after:opacity-100 max-[639px]:aspect-[1.15] sm:aspect-[1.1] lg:aspect-[1.28] ${
-        hasImage
-          ? 'text-white after:bg-[linear-gradient(to_top,rgba(0,0,0,0.88)_32%,rgba(0,0,0,0.4)_62%,transparent_86%)]'
-          : ''
-      } ${className}`.trim()}
-      style={{ '--c1': color } as CSSProperties}
-      onPointerMove={onMove}
-      onPointerLeave={onLeave}>
-      <div className="absolute inset-0 [&>svg]:absolute [&>svg]:size-full [&>img]:absolute [&>img]:size-full [&>img]:object-cover">
-        {hasImage ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+      className="group flex h-full flex-col rounded-[24px] border border-[color:var(--line)] bg-[color:var(--card)] p-4 text-[color:var(--text)] transition-colors duration-300 hover:border-[color:var(--line-strong)] sm:p-6"
+      style={{ '--c1': PASTELS[index % PASTELS.length] } as CSSProperties}>
+      <div className="relative aspect-[1.88] lg:aspect-[1.95] xl:aspect-[1.845] overflow-hidden rounded-[16px] bg-[var(--c1)] [&>svg]:absolute [&>svg]:size-full">
+        {showcase ? (
+          <Image
+            src={showcase}
+            alt={alt}
+            fill
+            placeholder="blur"
+            sizes="(max-width: 639px) 85vw, (max-width: 1023px) 76vw, 540px"
+            className={imageClass}
+          />
+        ) : isImageSource(project.image) ? (
+          <UploadedImage
             src={project.image}
-            alt={`${project.title} project preview`}
-            loading="lazy"
+            alt={alt}
+            sizes="(max-width: 639px) 85vw, (max-width: 1023px) 76vw, 540px"
+            className={imageClass}
           />
         ) : (
           <Art />
         )}
       </div>
 
-      <span
-        className="absolute top-4 right-4 z-[3] font-[family-name:var(--display)] text-[0.8rem] font-semibold opacity-50 sm:top-4 sm:right-4 sm:text-[0.74rem]"
-        aria-hidden="true">
-        {String(index + 1).padStart(2, '0')}
-      </span>
+      <h3 className="mt-5 mb-0 font-[family-name:var(--display)] text-[1.275rem] leading-[1.25] font-bold tracking-[-0.01em] sm:text-[1.425rem]">
+        {project.title}
+      </h3>
 
-      <div className="pointer-events-none absolute top-4 right-12 left-4 z-[3] sm:top-4 sm:right-14 sm:left-4">
-        <h3 className="m-0 font-[family-name:var(--display)] text-[1.5rem] leading-[1.25] font-bold tracking-[-0.01em] sm:text-[1.38rem] lg:text-[1.45rem]">
-          {project.title}
-        </h3>
-      </div>
+      {project.tags.length > 0 ? (
+        <ul className="mt-4 flex list-none flex-wrap gap-1.5 p-0 sm:gap-2">
+          {project.tags.map((tag) => (
+            <li
+              className="rounded-full bg-[color:var(--muted-surface)] px-2.5 py-0.5 text-[0.9125rem] sm:px-3 text-[color:var(--muted)]"
+              key={tag}>
+              {tag}
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
-      <div className="pointer-events-none absolute right-4 bottom-4 left-4 z-[3] sm:right-4 sm:bottom-4 sm:left-4 [&_a]:pointer-events-auto">
-        {project.description ? (
-          <p className="mb-0 max-h-0 overflow-hidden text-[1.125rem] leading-[1.5] opacity-0 transition-[max-height,opacity,margin] duration-300 group-hover:mb-3 group-hover:max-h-[9em] group-hover:opacity-[0.9] group-focus-within:mb-3 group-focus-within:max-h-[9em] group-focus-within:opacity-[0.9] [@media(hover:none)]:hidden max-[639px]:line-clamp-3 max-[639px]:text-[1.1rem] max-[639px]:leading-[1.55] sm:text-[1.12rem]">
-            {project.description}
-          </p>
+      {project.description ? (
+        <p className="mt-4 mb-0 line-clamp-4 sm:line-clamp-3 text-[1.0125rem] leading-normal text-[color:var(--muted)]">
+          {project.description}
+        </p>
+      ) : null}
+
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
+        {detailsUrl ? (
+          <Link className={LINK_CLASS} href={detailsUrl}>
+            Details
+          </Link>
         ) : null}
 
-        {project.tags.length > 0 ? (
-          <ul className="mb-3 flex list-none flex-wrap gap-2 p-0 sm:mb-2.5 sm:gap-1.5">
-            {project.tags.slice(0, 4).map((tag) => (
-              <li
-                className="rounded-full bg-white px-4 py-2 font-[family-name:var(--display)] text-[0.9rem] font-medium text-[#1b1622] sm:px-3.5 sm:py-1.5 sm:text-[0.8rem]"
-                key={tag}>
-                {tag}
-              </li>
-            ))}
-          </ul>
+        {project.demo ? (
+          <a
+            className="inline-flex items-center gap-2 rounded-full border border-transparent bg-gradient-to-r from-[color:var(--g1)] to-[color:var(--g2)] px-4 py-1.5 font-[family-name:var(--display)] text-[0.85rem] font-semibold text-[color:var(--on-grad)] no-underline transition hover:brightness-110"
+            href={safeUrl(project.demo)}
+            target="_blank"
+            rel="noopener noreferrer">
+            Live
+          </a>
         ) : null}
 
-        <div className="flex items-center justify-between gap-2">
-          {detailsUrl ? (
-            <Link
-              className="relative z-[4] inline-flex items-center gap-1 font-[family-name:var(--display)] text-[0.95rem] font-semibold text-current no-underline after:absolute after:inset-0 after:z-[1] after:rounded-[40px] after:content-[''] sm:text-[0.8rem]"
-              href={detailsUrl}>
-              Details
-            </Link>
-          ) : null}
-
-          {project.demo ? (
-            <a
-              className="relative z-[4] inline-flex items-center gap-1 font-[family-name:var(--display)] text-[0.9rem] font-semibold text-current no-underline after:absolute after:inset-0 after:z-[1] after:rounded-[40px] after:content-[''] sm:text-[0.8rem]"
-              href={safeUrl(project.demo)}
-              target="_blank"
-              rel="noopener noreferrer">
-              Live
-            </a>
-          ) : null}
-
-          {project.code ? (
-            <a
-              className="relative z-[4] rounded-full border border-current/40 px-3.5 py-2 font-[family-name:var(--display)] text-[0.9rem] font-medium text-current no-underline transition hover:bg-white/45 sm:text-[0.8rem]"
-              href={safeUrl(project.code)}
-              target="_blank"
-              rel="noopener noreferrer">
-              GitHub
-            </a>
-          ) : null}
-
-          {detailsUrl ? (
-            <Link
-              className="ml-auto grid size-10 flex-none place-items-center rounded-full bg-white text-[#1b1622] transition-transform duration-300 group-hover:scale-[1.06] [&>svg]:size-4 [&>svg]:-rotate-45 [&>svg]:transition-transform [&>svg]:duration-300 group-hover:[&>svg]:rotate-0"
-              href={detailsUrl}
-              aria-label={`View ${project.title} details`}>
-              <ArrowIcon />
-            </Link>
-          ) : null}
-        </div>
+        {project.code ? (
+          <a
+            className={LINK_CLASS}
+            href={safeUrl(project.code)}
+            target="_blank"
+            rel="noopener noreferrer">
+            GitHub
+          </a>
+        ) : null}
       </div>
-    </Reveal>
+    </article>
   );
 }
