@@ -47,6 +47,10 @@ npm run build && npm start
 
 Run `npm run typecheck`, `npm run build`, and inspect `/api/health` after configuring MySQL. Configure SMTP separately to verify real inbox delivery. Production uploads need a persistent disk or a cloud object-storage adapter; the default local `uploads/` directory is intended for a persistent host volume.
 
+### Cloudflare Workers Builds
+
+The repository has no Wrangler or OpenNext config; `wrangler deploy` generates both during each Cloudflare build. OpenNext takes the `WORKER_SELF_REFERENCE` service name from `name` in `package.json`, while Workers Builds deploys to the Worker connected in the dashboard. **Keep `name` in `package.json` identical to that Worker name (`yamunaportfolio123`)**, otherwise the deployment fails with error 10143. If you rename one, rename the other.
+
 ## Notes
 
 - Profile, hero, and admin-managed portfolio collections come from MySQL. The Services cards are static in `src/features/about/components/ServicesSection.tsx`; section headings, marquee copy, and decorative skill-ring copy live in `src/features/site/config.ts`.
