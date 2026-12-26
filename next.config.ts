@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['mysql2'],
   outputFileTracingRoot: process.cwd(),
   poweredByHeader: false,
+  // Cloudflare Workers Builds sets WORKERS_CI; see UploadedImage.
+  env: { WORKERS_BUILD: process.env.WORKERS_CI ? '1' : '' },
   images: {
     qualities: [75, 90],
     // Keep resized images for a day instead of re-encoding them every minute.

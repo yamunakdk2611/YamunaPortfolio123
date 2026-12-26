@@ -18,6 +18,8 @@ type UploadedImageProps = {
  */
 export default function UploadedImage({ src, alt, sizes, className, priority, onError }: UploadedImageProps) {
   const local = src.startsWith('/') && !src.startsWith('//') && !src.includes('?');
+  // The Workers image optimizer can only read static files, not images served from the database.
+  const optimize = local && !(process.env.WORKERS_BUILD && src.startsWith('/api/images/'));
 
   return (
     <Image
@@ -27,7 +29,7 @@ export default function UploadedImage({ src, alt, sizes, className, priority, on
       sizes={sizes}
       quality={90}
       priority={priority}
-      unoptimized={!local}
+      unoptimized={!optimize}
       onError={onError}
       className={className}
     />

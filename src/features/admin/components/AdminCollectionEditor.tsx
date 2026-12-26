@@ -9,6 +9,7 @@ import { saveAdminAchievements, uploadAdminCertificate } from '@/features/admin/
 import type { TimelineEntry, Achievement } from '@/features/portfolio/types';
 import { uploadImage } from '@/features/projects/api';
 import { fileToDataUrl } from '@/lib/api/client';
+import { MAX_IMAGE_BYTES, MAX_IMAGE_MB } from '@/lib/image-upload';
 import { safeUrl } from '@/lib/utils';
 
 type Item = { id: string; published: boolean; [key: string]: string | boolean };
@@ -118,14 +119,14 @@ export default function AdminCollectionEditor({ type, title, description, items:
       setError('Upload a JPG, PNG, or WEBP image.');
       return;
     }
-    if (file.size > 8 * 1024 * 1024) {
-      setError('Image must be smaller than 8 MB.');
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError(`Image must be ${MAX_IMAGE_MB} MB or smaller.`);
       return;
     }
     setUploading(true);
     setError('');
     try {
-      const result = await uploadImage(await fileToDataUrl(file));
+      const result = await uploadImage(file);
       setForm((value) => ({ ...value, image: result.url || '' }));
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not upload the image.');

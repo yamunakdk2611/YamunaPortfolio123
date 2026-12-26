@@ -8,7 +8,7 @@ const imagePath = z
     (value) =>
       !value ||
       (!/^blob:|^data:/i.test(value) &&
-        (/^\/uploads\/[a-zA-Z0-9._-]+$/.test(value) || /^https?:\/\//i.test(value))),
+        (/^\/(?:uploads|api\/images)\/[a-zA-Z0-9._-]+$/.test(value) || /^https?:\/\//i.test(value))),
     'Project images must be uploaded image paths or valid HTTP(S) URLs.',
   );
 

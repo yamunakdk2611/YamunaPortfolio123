@@ -5,6 +5,7 @@ import { LoaderCircle, Save, Upload } from 'lucide-react';
 import { ChangeEvent, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { MAX_IMAGE_BYTES, MAX_IMAGE_MB } from '@/lib/image-upload';
 import { initials } from '@/lib/utils';
 import {
   getAdminHero,
@@ -102,8 +103,8 @@ export default function AdminProfileForm() {
       return;
     }
 
-    if (file.size > 8 * 1024 * 1024) {
-      setMessage('Image must be smaller than 8 MB.');
+    if (file.size > MAX_IMAGE_BYTES) {
+      setMessage(`Image must be ${MAX_IMAGE_MB} MB or smaller.`);
       return;
     }
 

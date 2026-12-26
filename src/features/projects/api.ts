@@ -9,4 +9,4 @@ export const updateAdminProject = (id: string, payload: ProjectInput) =>
 export const deleteAdminProject = (id: string) => unwrapRequest(store.dispatch(portfolioApi.endpoints.deleteProject.initiate(id)));
 export const setAdminProjectPublished = (id: string, published: boolean) =>
   unwrapRequest(store.dispatch(portfolioApi.endpoints.setProjectPublished.initiate({ id, published })));
-export const uploadImage = (data: string) => unwrapRequest(store.dispatch(portfolioApi.endpoints.uploadImage.initiate(data)));
+export const uploadImage = (file: File) => unwrapRequest(store.dispatch(portfolioApi.endpoints.uploadImage.initiate(file)));

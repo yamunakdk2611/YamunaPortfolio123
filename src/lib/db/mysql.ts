@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { isMysqlConfigured } from '@/lib/env';
+import { isCloudflareWorkers, workersPoolOptions, workersRequestKey } from '@/lib/db/workers';
 import { slugify } from '@/lib/utils';
 
 export type Row = RowDataPacket;
@@ -10,7 +11,20 @@ export type Db = { kind: 'mysql'; pool: Pool } | { kind: 'json' };
 
 const globalForDb = globalThis as unknown as { __db?: Promise<Db> };
 
+/** Workers sockets belong to the request that opened them, so pools are shared per request only. */
+const workersDbs = new WeakMap<object, Promise<Db>>();
+
+function getWorkersDb(): Promise<Db> {
+  const request = workersRequestKey();
+  const existing = request && workersDbs.get(request);
+  if (existing) return existing;
+  const db = initDb();
+  if (request) workersDbs.set(request, db);
+  return db;
+}
+
 export function getDb(): Promise<Db> {
+  if (isCloudflareWorkers()) return getWorkersDb();
   globalForDb.__db ??= initDb().catch((error) => {
     globalForDb.__db = undefined;
     throw error;
@@ -52,7 +66,13 @@ async function initDb(): Promise<Db> {
     charset: 'utf8mb4',
     connectionLimit: 10,
     waitForConnections: true,
+    ...(isCloudflareWorkers() &&
+      workersPoolOptions(process.env.DB_HOST || '', Number(process.env.DB_PORT || 3306))),
   });
+
+  // Schema setup stays with the Node.js deployment: repeating it for every Workers request would
+  // add dozens of queries and writes to each page view.
+  if (isCloudflareWorkers()) return { kind: 'mysql', pool };
 
   try {
     await pool.query('SELECT 1');
@@ -140,6 +160,19 @@ async function ensureSchema(pool: Pool) {
       `setting_key VARCHAR(100) NOT NULL, setting_value TEXT NOT NULL,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       PRIMARY KEY (setting_key)`,
+    ),
+    table(
+      'portfolio_images',
+      `id CHAR(36) NOT NULL, filename VARCHAR(255) NOT NULL, mime_type VARCHAR(40) NOT NULL,
+      byte_size INT UNSIGNED NOT NULL, chunk_count SMALLINT UNSIGNED NOT NULL,
+      is_complete TINYINT(1) NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id), KEY idx_portfolio_images_pending (is_complete, created_at)`,
+    ),
+    // Image bytes live apart from their details, in pieces that fit TiDB's 6 MB row limit.
+    table(
+      'portfolio_image_chunks',
+      `image_id CHAR(36) NOT NULL, chunk_index SMALLINT UNSIGNED NOT NULL, data MEDIUMBLOB NOT NULL,
+      PRIMARY KEY (image_id, chunk_index)`,
     ),
   ];
   for (const sql of schema) await pool.query(sql);

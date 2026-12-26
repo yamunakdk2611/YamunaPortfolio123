@@ -26,7 +26,7 @@ import { toast } from 'sonner';
 
 import { ArrowIcon } from '@/components/ui/Icons';
 import AdminPageHeader from '@/features/admin/components/AdminPageHeader';
-import { fileToDataUrl } from '@/lib/api/client';
+import { MAX_IMAGE_BYTES, MAX_IMAGE_MB } from '@/lib/image-upload';
 
 import {
   createAdminProject,
@@ -118,7 +118,6 @@ const EMPTY_FORM: ProjectFormState = {
 
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
 const IMAGE_LABELS = [
   'Main Project Image (Image 1)',
   'Project Detail Image 1 (Image 2)',
@@ -223,9 +222,9 @@ function ProjectFormDialog({
       return;
     }
 
-    if (file.size > MAX_IMAGE_SIZE) {
+    if (file.size > MAX_IMAGE_BYTES) {
       toast.error('Image is too large', {
-        description: 'Maximum image size is 8 MB.',
+        description: `Maximum image size is ${MAX_IMAGE_MB} MB.`,
       });
       input.value = '';
       return;
@@ -234,8 +233,7 @@ function ProjectFormDialog({
     setImageUploading(index, true);
 
     try {
-      const imageData = await fileToDataUrl(file);
-      const result = await uploadImage(imageData);
+      const result = await uploadImage(file);
 
       updateImage(index, result.url);
 
@@ -411,7 +409,7 @@ function ProjectFormDialog({
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                  JPG, PNG or WEBP. Maximum size 8 MB.
+                  JPG, PNG or WEBP. Maximum size {MAX_IMAGE_MB} MB.
                 </p>
 
                 {uploading[index] && (

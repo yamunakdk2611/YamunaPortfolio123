@@ -1,4 +1,4 @@
-import { fileToDataUrl, unwrapRequest } from '@/lib/api/client';
+import { unwrapRequest } from '@/lib/api/client';
 import { portfolioApi } from '@/lib/redux/api';
 import { store } from '@/lib/redux/store';
 import type { About, CollectionMap, CollectionName, HeroProfile } from './types';
@@ -24,6 +24,5 @@ export const saveAdminHero = (payload: HeroProfile) =>
   unwrapRequest(store.dispatch(portfolioApi.endpoints.saveAdminHero.initiate(payload)));
 
 export const uploadAdminHeroImage = async (file: File) => {
-  const data = await fileToDataUrl(file);
-  return unwrapRequest(store.dispatch(portfolioApi.endpoints.uploadImage.initiate(data)));
+  return unwrapRequest(store.dispatch(portfolioApi.endpoints.uploadImage.initiate(file)));
 };

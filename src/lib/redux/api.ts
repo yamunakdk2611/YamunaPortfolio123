@@ -3,6 +3,7 @@ import type { About, CollectionMap, CollectionName, HeroProfile, PortfolioConten
 import type { Project, ProjectInput } from '@/features/projects/types';
 import type { ContactMessage } from '@/features/contact/types';
 import type { ContactInput } from '@/features/contact/schemas';
+import { IMAGE_CHUNK_BYTES } from '@/lib/image-upload';
 
 const collectionTags = {
   stack: 'Stack',
@@ -53,8 +54,29 @@ export const portfolioApi = createApi({
       query: (body) => ({ url: '/admin/hero', method: 'PUT', body }),
       invalidatesTags: ['Profile', 'Portfolio'],
     }),
-    uploadImage: build.mutation<{ url: string }, string>({
-      query: (data) => ({ url: '/admin/uploads', method: 'POST', body: { data } }),
+    uploadImage: build.mutation<{ url: string }, File>({
+      // Sends the file as binary parts; the URL exists only after the server has verified them all.
+      queryFn: async (file, _api, _extraOptions, request) => {
+        const started = await request({
+          url: '/admin/uploads',
+          method: 'POST',
+          body: { filename: file.name, type: file.type, size: file.size },
+        });
+        if (started.error) return { error: started.error };
+        const url = `/admin/uploads/${(started.data as { id: string }).id}`;
+        for (let part = 0; part * IMAGE_CHUNK_BYTES < file.size; part += 1) {
+          const sent = await request({
+            url: `${url}?part=${part}`,
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: file.slice(part * IMAGE_CHUNK_BYTES, (part + 1) * IMAGE_CHUNK_BYTES),
+          });
+          if (sent.error) return { error: sent.error };
+        }
+        const completed = await request({ url, method: 'POST' });
+        if (completed.error) return { error: completed.error };
+        return { data: completed.data as { url: string } };
+      },
     }),
     uploadCertificate: build.mutation<{ url: string }, string>({
       query: (data) => ({ url: '/admin/uploads/certificate', method: 'POST', body: { data } }),

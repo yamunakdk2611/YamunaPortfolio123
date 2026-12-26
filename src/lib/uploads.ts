@@ -3,6 +3,7 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { uploadDir } from '@/lib/env';
 import { HttpError } from '@/lib/http';
+import { deleteImage, imageIdFromUrl } from '@/lib/images';
 import { getDb, type Row } from '@/lib/db/mysql';
 import { readJsonStore } from '@/lib/db/json-store';
 
@@ -13,24 +14,6 @@ async function store(buffer: Buffer, extension: string): Promise<string> {
   await mkdir(dir(), { recursive: true });
   await writeFile(resolve(dir(), filename), buffer);
   return `/uploads/${filename}`;
-}
-
-export async function saveImageUpload(dataUrl: string): Promise<string> {
-  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
-  if (!match) throw new HttpError(400, 'Upload JPG, PNG, or WEBP images only.');
-  const [, mime, payload] = match;
-  const buffer = Buffer.from(payload, 'base64');
-  if (!buffer.length || buffer.length > 8 * 1024 * 1024) {
-    throw new HttpError(413, 'Image must be smaller than 8 MB.');
-  }
-  const valid =
-    mime === 'image/jpeg'
-      ? buffer.length > 2 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff
-      : mime === 'image/png'
-        ? buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-        : buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
-  if (!valid) throw new HttpError(400, 'The file contents do not match a supported image format.');
-  return store(buffer, mime.includes('png') ? '.png' : mime.includes('webp') ? '.webp' : '.jpg');
 }
 
 export async function savePdfUpload(dataUrl: string): Promise<string> {
@@ -46,10 +29,15 @@ export async function savePdfUpload(dataUrl: string): Promise<string> {
   return store(buffer, '.pdf');
 }
 
-/** Removes an app-uploaded asset only after every portfolio record has stopped referencing it. */
+/**
+ * Removes an app-uploaded asset only after every portfolio record has stopped referencing it.
+ * Older images in uploads/ are left alone: they ship with the repository, and another environment's
+ * database may still point to them.
+ */
 export async function removeUploadIfUnused(url: string): Promise<void> {
-  const match = /^\/uploads\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpe?g|png|webp|pdf))$/i.exec(url);
-  if (!match) return;
+  const imageId = imageIdFromUrl(url);
+  const pdf = /^\/uploads\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf)$/i.exec(url);
+  if (!imageId && !pdf) return;
 
   try {
     const db = await getDb();
@@ -77,7 +65,8 @@ export async function removeUploadIfUnused(url: string): Promise<void> {
         || store.siteSettings?.cvUrl === url;
       if (referenced) return;
     }
-    await unlink(resolve(dir(), match[1]));
+    if (imageId) await deleteImage(imageId);
+    else if (pdf) await unlink(resolve(dir(), pdf[1]));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
       console.warn('Could not remove an unreferenced portfolio upload.', error);
